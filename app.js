@@ -1,0 +1,541 @@
+/* ============================================================
+   Логика приглашения: конверт → письмо → выбор → ответ.
+   Все тексты, фото и настройки берутся из window.INVITE_CONFIG.
+   ============================================================ */
+
+(function () {
+  "use strict";
+
+  const cfg = window.INVITE_CONFIG;
+  if (!cfg) {
+    console.error("INVITE_CONFIG не найден: проверь config.js");
+    return;
+  }
+
+  const $ = (id) => document.getElementById(id);
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---------- Безопасное хранилище сессии ----------
+  const store = {
+    get(key, fallback) {
+      try {
+        const value = window.sessionStorage.getItem("invite:" + key);
+        return value === null ? fallback : JSON.parse(value);
+      } catch {
+        return fallback;
+      }
+    },
+    set(key, value) {
+      try {
+        window.sessionStorage.setItem("invite:" + key, JSON.stringify(value));
+      } catch {
+        /* приватный режим — просто не сохраняем */
+      }
+    },
+  };
+
+  // ---------- Применяем тему ----------
+  function applyTheme(theme) {
+    if (!theme) return;
+    const root = document.documentElement.style;
+    const map = {
+      accent: "--accent",
+      accentDark: "--accent-dark",
+      accentSoft: "--accent-soft",
+      bgFrom: "--bg-from",
+      bgTo: "--bg-to",
+      ink: "--ink",
+      paper: "--paper",
+    };
+    for (const [key, cssVar] of Object.entries(map)) {
+      if (theme[key]) root.setProperty(cssVar, theme[key]);
+    }
+    if (theme.bgFrom) {
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", theme.bgTo || theme.bgFrom);
+    }
+  }
+
+  // ---------- Заполняем тексты ----------
+  function paintTexts() {
+    const t = cfg.texts || {};
+    document.title = cfg.title || "Приглашение на свидание ❤";
+
+    $("title").textContent = cfg.title || "";
+    $("greeting").textContent = cfg.greeting || "";
+    $("message").textContent = cfg.message || "";
+    $("sign").textContent = cfg.sign || "";
+    $("envelope-hint").textContent = t.envelopeHint || "Нажми, чтобы открыть";
+    $("date-title").textContent = t.chooseDate || "Когда тебе удобно?";
+    $("place-title").textContent = t.choosePlace || "Чем займёмся?";
+    $("accept-btn").textContent = t.accept || "Да, с радостью ❤";
+    $("decline-btn").textContent = t.no || "Нет";
+
+    const r = cfg.response || {};
+    $("response-title").textContent = r.acceptedTitle || "Ура! ❤";
+    $("response-text").textContent = r.acceptedText || "";
+    $("summary-title").textContent = r.summaryTitle || "Твой выбор:";
+
+    // OG-теги для превью (мессенджеры читают статичный HTML, но браузеру тоже полезно)
+    const setMeta = (selector, attr, value) => {
+      const el = document.querySelector(selector);
+      if (el && value) el.setAttribute(attr, value);
+    };
+    setMeta('meta[property="og:title"]', "content", cfg.title);
+    setMeta('meta[property="og:description"]', "content", cfg.description || cfg.message);
+    setMeta('meta[name="description"]', "content", cfg.description || cfg.message);
+  }
+
+  // ---------- Галерея фото ----------
+  const photoState = { index: 0, list: Array.isArray(cfg.photos) ? cfg.photos.filter(Boolean) : [] };
+
+  function renderPhoto(nextIndex, animate) {
+    const list = photoState.list;
+    if (!list.length) {
+      $("photo-wrap").hidden = true;
+      return;
+    }
+    const total = list.length;
+    const index = ((nextIndex % total) + total) % total;
+    photoState.index = index;
+
+    const img = $("photo");
+    const alt = (cfg.texts && cfg.texts.photoAlt) || "Наше фото";
+    const applySrc = () => {
+      img.src = list[index];
+      img.alt = total > 1 ? `${alt} ${index + 1}` : alt;
+      img.classList.remove("is-switching");
+    };
+
+    if (animate && !reducedMotion) {
+      img.classList.add("is-switching");
+      window.setTimeout(applySrc, 180);
+    } else {
+      applySrc();
+    }
+
+    // Точки-индикаторы
+    const dots = $("photo-dots");
+    dots.innerHTML = "";
+    if (total > 1) {
+      list.forEach((_, i) => {
+        const dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "photo-dot" + (i === index ? " is-active" : "");
+        dot.setAttribute("role", "tab");
+        dot.setAttribute("aria-selected", i === index ? "true" : "false");
+        dot.setAttribute("aria-label", `Фото ${i + 1} из ${total}`);
+        dot.addEventListener("click", () => renderPhoto(i, true));
+        dots.appendChild(dot);
+      });
+    }
+    dots.hidden = total <= 1;
+
+    const count = $("photo-count");
+    count.textContent = `${index + 1} / ${total}`;
+    count.hidden = total <= 1;
+  }
+
+  function initPhotoGestures() {
+    const wrap = $("photo-wrap");
+    let startX = 0;
+    let startY = 0;
+    let tracking = false;
+
+    wrap.addEventListener(
+      "touchstart",
+      (e) => {
+        if (photoState.list.length < 2 || e.touches.length !== 1) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        tracking = true;
+      },
+      { passive: true }
+    );
+
+    wrap.addEventListener(
+      "touchend",
+      (e) => {
+        if (!tracking || photoState.list.length < 2) return;
+        tracking = false;
+        const touch = e.changedTouches[0];
+        const dx = touch.clientX - startX;
+        const dy = touch.clientY - startY;
+        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+          renderPhoto(photoState.index + (dx < 0 ? 1 : -1), true);
+        }
+      },
+      { passive: true }
+    );
+
+    // Клик по фото (не по точке) перелистывает на десктопе
+    wrap.addEventListener("click", (e) => {
+      if (photoState.list.length < 2) return;
+      if (e.target.closest(".photo-dot")) return;
+      renderPhoto(photoState.index + 1, true);
+    });
+  }
+
+  // ---------- Выбор даты и места ----------
+  const selection = {
+    dateId: null,
+    placeId: null,
+  };
+
+  function renderOptions() {
+    const dates = Array.isArray(cfg.dates) ? cfg.dates : [];
+    const places = Array.isArray(cfg.places) ? cfg.places : [];
+
+    const savedDate = store.get("date", null);
+    const savedPlace = store.get("place", null);
+
+    selection.dateId = dates.some((d) => d.id === savedDate) ? savedDate : dates[0] ? dates[0].id : null;
+    selection.placeId = places.some((p) => p.id === savedPlace) ? savedPlace : places[0] ? places[0].id : null;
+
+    const dateBox = $("date-options");
+    dateBox.innerHTML = "";
+    dates.forEach((item) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip" + (item.id === selection.dateId ? " is-selected" : "");
+      btn.textContent = item.label;
+      btn.dataset.id = item.id;
+      btn.setAttribute("aria-pressed", item.id === selection.dateId ? "true" : "false");
+      btn.addEventListener("click", () => {
+        selection.dateId = item.id;
+        store.set("date", item.id);
+        syncSelected(dateBox, item.id);
+      });
+      dateBox.appendChild(btn);
+    });
+
+    const placeBox = $("place-options");
+    placeBox.innerHTML = "";
+    places.forEach((item) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "place" + (item.id === selection.placeId ? " is-selected" : "");
+      btn.dataset.id = item.id;
+      btn.setAttribute("aria-pressed", item.id === selection.placeId ? "true" : "false");
+
+      const emoji = document.createElement("span");
+      emoji.className = "place-emoji";
+      emoji.setAttribute("aria-hidden", "true");
+      emoji.textContent = item.emoji || "❤";
+
+      const label = document.createElement("span");
+      label.className = "place-label";
+      label.textContent = item.label;
+
+      btn.append(emoji, label);
+      btn.addEventListener("click", () => {
+        selection.placeId = item.id;
+        store.set("place", item.id);
+        syncSelected(placeBox, item.id);
+      });
+      placeBox.appendChild(btn);
+    });
+  }
+
+  function syncSelected(container, selectedId) {
+    for (const el of container.children) {
+      const isSelected = el.dataset.id === selectedId;
+      el.classList.toggle("is-selected", isSelected);
+      el.setAttribute("aria-pressed", isSelected ? "true" : "false");
+    }
+  }
+
+  function getSelected() {
+    const dates = Array.isArray(cfg.dates) ? cfg.dates : [];
+    const places = Array.isArray(cfg.places) ? cfg.places : [];
+    return {
+      date: dates.find((d) => d.id === selection.dateId) || null,
+      place: places.find((p) => p.id === selection.placeId) || null,
+    };
+  }
+
+  // ---------- Кнопка «Нет» ----------
+  const declineState = { step: 0 };
+
+  function initDeclineButton() {
+    const btn = $("decline-btn");
+    const variants = (cfg.texts && cfg.texts.noVariants) || ["Нет", "Точно нет?", "Подумай ещё раз 🙈"];
+    const acceptBtn = $("accept-btn");
+
+    const dodge = () => {
+      if (reducedMotion) return;
+      const parent = btn.parentElement;
+      const parentWidth = parent ? parent.clientWidth : 320;
+      const maxX = Math.max(18, Math.min(52, parentWidth * 0.13));
+      const x = (Math.random() * 2 - 1) * maxX;
+      const y = (Math.random() * 2 - 1) * 16;
+      btn.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    };
+
+    const step = () => {
+      declineState.step += 1;
+      btn.textContent = variants[declineState.step % variants.length];
+      dodge();
+
+      // «Да» становится чуть заметнее с каждым отказом
+      const scale = Math.min(1 + declineState.step * 0.035, 1.16);
+      if (!reducedMotion) acceptBtn.style.transform = `scale(${scale.toFixed(3)})`;
+    };
+
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      step();
+    });
+
+    // На десктопе кнопка убегает уже при наведении
+    btn.addEventListener("pointerenter", (e) => {
+      if (e.pointerType === "mouse") step();
+    });
+  }
+
+  // ---------- Конфетти ----------
+  function launchConfetti() {
+    const canvas = $("confetti-canvas");
+    if (!canvas || reducedMotion) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const colors = [
+      (cfg.theme && cfg.theme.accent) || "#e0566f",
+      "#f9d3da",
+      "#ffffff",
+      "#ffd166",
+      "#f78fa7",
+      "#c3b0f5",
+    ];
+
+    const particles = Array.from({ length: 150 }, () => {
+      const fromLeft = Math.random() < 0.5;
+      return {
+        x: fromLeft ? width * 0.12 : width * 0.88,
+        y: height * (0.55 + Math.random() * 0.2),
+        vx: (fromLeft ? 1 : -1) * (3.5 + Math.random() * 7),
+        vy: -(7 + Math.random() * 9),
+        size: 6 + Math.random() * 8,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rotation: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 0.3,
+        shape: Math.random() < 0.28 ? "heart" : Math.random() < 0.5 ? "circle" : "rect",
+        life: 1,
+        decay: 0.006 + Math.random() * 0.006,
+      };
+    });
+
+    let rafId = 0;
+    const start = performance.now();
+    const duration = 5200;
+
+    const drawHeart = (size) => {
+      const s = size / 16;
+      ctx.beginPath();
+      ctx.moveTo(0, 5 * s);
+      ctx.bezierCurveTo(-10 * s, -4 * s, -4 * s, -12 * s, 0, -5 * s);
+      ctx.bezierCurveTo(4 * s, -12 * s, 10 * s, -4 * s, 0, 5 * s);
+      ctx.fill();
+    };
+
+    const frame = (now) => {
+      const elapsed = now - start;
+      ctx.clearRect(0, 0, width, height);
+
+      let alive = false;
+      for (const p of particles) {
+        p.vy += 0.22;
+        p.vx *= 0.992;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rotation += p.spin;
+        p.life -= p.decay;
+
+        if (p.life <= 0 || p.y > height + 30) continue;
+        alive = true;
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rotation);
+        ctx.fillStyle = p.color;
+
+        if (p.shape === "circle") {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.shape === "heart") {
+          drawHeart(p.size * 1.5);
+        } else {
+          ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+        }
+        ctx.restore();
+      }
+
+      if (alive && elapsed < duration) {
+        rafId = requestAnimationFrame(frame);
+      } else {
+        ctx.clearRect(0, 0, width, height);
+        cancelAnimationFrame(rafId);
+      }
+    };
+
+    rafId = requestAnimationFrame(frame);
+  }
+
+  // ---------- Переходы между экранами ----------
+  function showScreen(section) {
+    section.hidden = false;
+    section.classList.remove("is-entering");
+    // перезапуск анимации появления
+    void section.offsetWidth;
+    section.classList.add("is-entering");
+  }
+
+  function openEnvelope() {
+    const screen = $("envelope");
+    const envelope = screen.querySelector(".envelope");
+    if (!envelope || envelope.classList.contains("open")) return;
+
+    envelope.classList.add("open");
+    const letter = $("letter");
+
+    window.setTimeout(() => {
+      showScreen(letter);
+      // Прокручиваем к началу письма
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }, reducedMotion ? 0 : 620);
+
+    window.setTimeout(() => {
+      screen.classList.add("is-closing");
+      window.setTimeout(() => {
+        screen.hidden = true;
+      }, reducedMotion ? 0 : 460);
+    }, reducedMotion ? 0 : 950);
+  }
+
+  // ---------- Ответ «Да» ----------
+  function acceptInvitation() {
+    const { date, place } = getSelected();
+    const letter = $("letter");
+    const response = $("response");
+
+    const chips = $("summary-chips");
+    chips.innerHTML = "";
+
+    if (date) {
+      const chip = document.createElement("span");
+      chip.className = "summary-chip";
+      chip.textContent = "📅 " + date.label;
+      chips.appendChild(chip);
+    }
+    if (place) {
+      const chip = document.createElement("span");
+      chip.className = "summary-chip";
+      chip.textContent = `${place.emoji || "❤"} ${place.label}`;
+      chips.appendChild(chip);
+    }
+
+    // Ответ в Telegram
+    const responseCfg = cfg.response || {};
+    const tgBtn = $("telegram-btn");
+    const username = (responseCfg.telegramUsername || "").replace(/^@/, "").trim();
+    if (username) {
+      const parts = ["Я согласна! ❤"];
+      if (date) parts.push(date.label);
+      if (place) parts.push(`${place.emoji || "❤"} ${place.label}`);
+      const text = parts.join(" · ");
+
+      let pageUrl = "";
+      try {
+        pageUrl = window.location.href.split("#")[0];
+      } catch {
+        pageUrl = "";
+      }
+
+      const shareUrl =
+        "https://t.me/share/url?url=" + encodeURIComponent(pageUrl) + "&text=" + encodeURIComponent(text);
+      tgBtn.href = shareUrl;
+      tgBtn.textContent = responseCfg.telegramButton || "Отправить ответ в Telegram";
+      tgBtn.hidden = false;
+    } else {
+      tgBtn.hidden = true;
+    }
+
+    letter.hidden = true;
+    showScreen(response);
+    window.scrollTo({ top: 0, behavior: "auto" });
+
+    // Небольшая задержка, чтобы карточка успела появиться
+    window.setTimeout(launchConfetti, reducedMotion ? 0 : 180);
+  }
+
+  // ---------- Музыка ----------
+  function initMusic() {
+    const music = cfg.music || {};
+    if (!music.src) return;
+
+    const audio = $("bg-music");
+    const btn = $("music-btn");
+    const label = btn.querySelector(".music-label");
+
+    audio.src = music.src;
+    btn.hidden = false;
+    btn.setAttribute("aria-label", "Включить музыку");
+
+    btn.addEventListener("click", async () => {
+      try {
+        if (audio.paused) {
+          await audio.play();
+          btn.classList.add("is-playing");
+          btn.setAttribute("aria-label", "Выключить музыку");
+          if (label) label.textContent = "Пауза";
+        } else {
+          audio.pause();
+          btn.classList.remove("is-playing");
+          btn.setAttribute("aria-label", "Включить музыку");
+          if (label) label.textContent = music.title || "Музыка";
+        }
+      } catch {
+        // Браузер не дал воспроизвести — просто оставляем кнопку
+        btn.classList.remove("is-playing");
+      }
+    });
+  }
+
+  // ---------- Инициализация ----------
+  function init() {
+    applyTheme(cfg.theme);
+    paintTexts();
+    renderPhoto(0, false);
+    initPhotoGestures();
+    renderOptions();
+    initDeclineButton();
+    initMusic();
+
+    const envelopeScreen = $("envelope");
+    envelopeScreen.addEventListener("click", openEnvelope);
+    envelopeScreen.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openEnvelope();
+      }
+    });
+
+    $("accept-btn").addEventListener("click", acceptInvitation);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+})();

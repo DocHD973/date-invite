@@ -1,0 +1,11 @@
+{
+  "name": "date-invite",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Одностраничный сайт-приглашение на свидание с кастомизацией через config.js",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/"
+  }
+}

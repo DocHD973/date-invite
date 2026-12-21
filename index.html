@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#fde3e6" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Приглашение" />
+    <meta name="format-detection" content="telephone=no" />
+    <title>Приглашение на свидание ❤</title>
+    <meta name="description" content="У меня к тебе очень важный вопрос. Открой письмо ❤" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Приглашение на свидание ❤" />
+    <meta property="og:description" content="У меня к тебе очень важный вопрос. Открой письмо ❤" />
+    <meta property="og:image" content="./assets/og-cover.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9D%A4%EF%B8%8F%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="bg-decor" aria-hidden="true">
+      <span class="float-heart h1">❤</span>
+      <span class="float-heart h2">❤</span>
+      <span class="float-heart h3">❤</span>
+      <span class="float-heart h4">❤</span>
+      <span class="float-heart h5">❤</span>
+      <span class="float-heart h6">❤</span>
+    </div>
+
+    <button id="music-btn" class="music-btn" type="button" aria-label="Включить музыку" hidden>
+      <span class="music-icon" aria-hidden="true">♪</span>
+      <span class="music-label">Музыка</span>
+    </button>
+
+    <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+    <main id="app">
+      <!-- ЭТАП 1: КОНВЕРТ -->
+      <section id="envelope" class="screen envelope-screen" aria-label="Закрытый конверт с приглашением">
+        <button id="envelope-trigger" class="envelope-trigger" type="button" aria-label="Открыть приглашение">
+          <span class="envelope" aria-hidden="true">
+            <span class="envelope-letter">
+              <span class="envelope-letter-heart">❤</span>
+            </span>
+            <span class="envelope-back"></span>
+            <span class="envelope-front"></span>
+            <span class="envelope-flap"></span>
+            <span class="envelope-seal">❤</span>
+          </span>
+        </button>
+        <p id="envelope-hint" class="envelope-hint">Нажми, чтобы открыть</p>
+      </section>
+
+      <!-- ЭТАП 2: ПИСЬМО -->
+      <section id="letter" class="screen letter-screen" hidden>
+        <article class="card letter-card">
+          <div class="photo-wrap" id="photo-wrap">
+            <img id="photo" class="photo" src="" alt="Наше фото" draggable="false" />
+            <div class="photo-shade" aria-hidden="true"></div>
+            <div id="photo-dots" class="photo-dots" role="tablist" aria-label="Фото"></div>
+            <div id="photo-count" class="photo-count" aria-hidden="true"></div>
+          </div>
+
+          <div class="letter-body">
+            <p class="eyebrow">Для тебя</p>
+            <h1 id="title" class="title"></h1>
+            <p id="greeting" class="greeting"></p>
+            <p id="message" class="message"></p>
+            <p id="sign" class="sign"></p>
+
+            <div class="divider" aria-hidden="true"><span>❤</span></div>
+
+            <div class="choices">
+              <h2 id="date-title" class="choice-title">Когда тебе удобно?</h2>
+              <div id="date-options" class="chips" role="group" aria-labelledby="date-title"></div>
+
+              <h2 id="place-title" class="choice-title">Чем займёмся?</h2>
+              <div id="place-options" class="places" role="group" aria-labelledby="place-title"></div>
+            </div>
+
+            <div class="actions">
+              <button id="accept-btn" class="btn btn-yes" type="button">Да, с радостью ❤</button>
+              <button id="decline-btn" class="btn btn-no" type="button">Нет</button>
+            </div>
+          </div>
+        </article>
+        <footer class="footer-note">Сделано с любовью ❤</footer>
+      </section>
+
+      <!-- ЭТАП 3: ОТВЕТ -->
+      <section id="response" class="screen response-screen" hidden>
+        <article class="card response-card">
+          <div class="big-heart" aria-hidden="true">❤</div>
+          <h1 id="response-title" class="title response-title"></h1>
+          <p id="response-text" class="response-text"></p>
+          <div class="summary">
+            <p id="summary-title" class="summary-title"></p>
+            <div id="summary-chips" class="summary-chips"></div>
+          </div>
+          <a id="telegram-btn" class="btn btn-yes telegram-btn" href="#" target="_blank" rel="noopener" hidden>
+            Отправить ответ в Telegram
+          </a>
+          <p class="response-note">Можешь просто закрыть эту страницу — я уже знаю ответ 😉</p>
+        </article>
+      </section>
+    </main>
+
+    <audio id="bg-music" loop preload="none"></audio>
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
