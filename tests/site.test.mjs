@@ -139,6 +139,29 @@ test("автомасштабирование письма на ПК и запу�
   assert.ok(pkg.scripts && pkg.scripts.pc, "добавь npm run pc");
 });
 
+test("новогодний дизайн: снег, гирлянда и ночная тема", () => {
+  const html = read("index.html");
+  const css = read("style.css");
+  const config = loadConfig();
+  assert.match(html, /snow-layer/, "нужен слой падающего снега");
+  assert.match(html, /garland/, "нужна новогодняя гирлянда");
+  assert.match(css, /@keyframes\s+snowFall/i, "нужна анимация падающего снега");
+  assert.match(css, /@keyframes\s+twinkle/i, "нужны мерцающие огоньки гирлянды");
+  assert.equal(typeof config.theme.gold, "string", "в теме нужен золотой цвет");
+  assert.match(config.theme.bgFrom, /^#0|^#1/i, "фон должен быть тёмным (ночная тема)");
+});
+
+test("фоновая композиция Let It Snow встроена без внешних файлов", () => {
+  const js = read("app.js");
+  const config = loadConfig();
+  assert.match(config.music.title, /let it snow/i);
+  assert.equal(config.music.melody, "let-it-snow");
+  assert.equal(config.music.src, "", "композиция должна звучать без внешнего mp3");
+  assert.match(js, /AudioContext/, "мелодия синтезируется через Web Audio API");
+  assert.match(js, /let-it-snow/);
+  assert.match(js, /startOnOpen/, "музыка запускается при открытии конверта (жест пользователя)");
+});
+
 test("README описывает публикацию на бесплатном хостинге и Telegram-ответ", () => {
   const md = read("README.md");
   assert.match(md, /GitHub Pages|Vercel|Netlify|Cloudflare/i);

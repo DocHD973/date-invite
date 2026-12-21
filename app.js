@@ -46,6 +46,9 @@
       bgTo: "--bg-to",
       ink: "--ink",
       paper: "--paper",
+      gold: "--gold",
+      goldSoft: "--gold-soft",
+      snow: "--snow",
     };
     for (const [key, cssVar] of Object.entries(map)) {
       if (theme[key]) root.setProperty(cssVar, theme[key]);
@@ -65,6 +68,7 @@
     $("greeting").textContent = cfg.greeting || "";
     $("message").textContent = cfg.message || "";
     $("sign").textContent = cfg.sign || "";
+    $("ny-label").textContent = t.newYearLabel || "С Новым годом!";
     $("envelope-hint").textContent = t.envelopeHint || "Нажми, чтобы открыть";
     $("date-title").textContent = t.chooseDate || "Когда тебе удобно?";
     $("hour-title").textContent = (cfg.hours && cfg.hours.label) || "Во сколько?";
@@ -357,12 +361,13 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const colors = [
-      (cfg.theme && cfg.theme.accent) || "#e0566f",
-      "#f9d3da",
+      (cfg.theme && cfg.theme.accent) || "#cf4453",
+      (cfg.theme && cfg.theme.gold) || "#f6c75a",
+      (cfg.theme && cfg.theme.snow) || "#f3f8ff",
       "#ffffff",
-      "#ffd166",
-      "#f78fa7",
-      "#c3b0f5",
+      "#ff6b6b",
+      "#6ec6ff",
+      "#ffe9b0",
     ];
 
     const particles = Array.from({ length: 150 }, () => {
@@ -489,6 +494,16 @@
     const envelope = screen.querySelector(".envelope");
     if (!envelope || envelope.classList.contains("open")) return;
 
+    // Запускаем фоновую мелодию внутри жеста пользователя (клик/Enter),
+    // иначе браузер заблокирует звук.
+    if (musicApi && musicApi.startOnOpen && !musicApi.isPlaying()) {
+      try {
+        musicApi.start();
+      } catch {
+        /* звук недоступен — сайт работает без музыки */
+      }
+    }
+
     envelope.classList.add("open");
     const letter = $("letter");
 
@@ -564,36 +579,198 @@
   }
 
   // ---------- Музыка ----------
+  // Вариант 1: внешний файл (cfg.music.src).
+  // Вариант 2: встроенная мелодия «Let It Snow» на Web Audio API (cfg.music.melody).
+  // Файл не нужен: мелодия синтезируется «музыкальной шкатулкой» прямо в браузере.
+
+  const NOTE_INDEX = { C: 0, "C#": 1, D: 2, "D#": 3, E: 4, F: 5, "F#": 6, G: 7, "G#": 8, A: 9, "A#": 10, B: 11 };
+
+  function noteToFreq(name) {
+    const m = /^([A-G]#?)(\d)$/.exec(name);
+    if (!m) return 0;
+    const midi = (Number(m[2]) + 1) * 12 + NOTE_INDEX[m[1]];
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  // «Let It Snow»: [нота, длительность в восьмых], null — пауза.
+  const LET_IT_SNOW = [
+    ["C5", 1], ["C5", 0.5], ["C5", 0.5], ["C5", 1], ["A#5", 0.5], ["A5", 0.5], ["G5", 1], ["F5", 1], ["C5", 2],
+    ["C5", 1], ["C5", 0.5], ["G5", 0.5], ["F5", 0.5], ["G5", 0.5], ["F5", 1], ["E5", 0.5], ["C5", 3.5],
+    ["D5", 1], ["D5", 0.5], ["D5", 0.5], ["C5", 1], ["A#5", 0.5], ["A5", 0.5], ["G5", 3], [null, 1],
+    ["E5", 1], ["D5", 1], ["C5", 1], ["C5", 0.5], ["A#5", 0.5], ["A5", 1], ["A5", 0.5], ["G5", 0.5], ["F5", 2],
+    ["C5", 1], ["C5", 0.5], ["C5", 0.5], ["A#5", 0.5], ["A5", 0.5], ["G5", 1], ["F5", 1], ["C5", 2.5], [null, 0.5],
+    ["C5", 1], ["C5", 0.5], ["G5", 0.5], ["F5", 0.5], ["G5", 0.5], ["C5", 0.5], ["F5", 0.5], ["E5", 0.5], ["C5", 3], [null, 0.5],
+    ["D5", 1], ["D5", 0.5], ["D5", 0.5], ["C5", 1], ["A#5", 0.5], ["A5", 0.5], ["G5", 3], [null, 1],
+    ["E5", 1], ["D5", 1], ["C5", 1], ["C5", 0.5], ["A#5", 0.5], ["A5", 1], ["A5", 0.5], ["G5", 0.5], ["F5", 2],
+    [null, 2],
+  ];
+
+  let musicApi = null;
+
   function initMusic() {
     const music = cfg.music || {};
-    if (!music.src) return;
-
     const audio = $("bg-music");
     const btn = $("music-btn");
     const label = btn.querySelector(".music-label");
+    const isFile = Boolean(music.src);
+    const isMelody = !isFile && music.melody === "let-it-snow";
+    if (!isFile && !isMelody) return;
 
-    audio.src = music.src;
     btn.hidden = false;
-    btn.setAttribute("aria-label", "Включить музыку");
+    let playing = false;
+    const idleTitle = music.title || "Музыка";
+    if (label) label.textContent = idleTitle;
 
-    btn.addEventListener("click", async () => {
-      try {
-        if (audio.paused) {
+    const setPlaying = (value) => {
+      playing = value;
+      btn.classList.toggle("is-playing", value);
+      btn.setAttribute("aria-label", value ? "Выключить музыку" : "Включить музыку");
+      if (label) label.textContent = value ? "Пауза" : idleTitle;
+    };
+
+    // ---- Внешний аудиофайл ----
+    if (isFile) {
+      audio.src = music.src;
+      const startFile = async () => {
+        try {
           await audio.play();
-          btn.classList.add("is-playing");
-          btn.setAttribute("aria-label", "Выключить музыку");
-          if (label) label.textContent = "Пауза";
-        } else {
-          audio.pause();
-          btn.classList.remove("is-playing");
-          btn.setAttribute("aria-label", "Включить музыку");
-          if (label) label.textContent = music.title || "Музыка";
+          setPlaying(true);
+        } catch {
+          setPlaying(false);
         }
-      } catch {
-        // Браузер не дал воспроизвести — просто оставляем кнопку
-        btn.classList.remove("is-playing");
+      };
+      const stopFile = () => {
+        audio.pause();
+        setPlaying(false);
+      };
+      btn.addEventListener("click", () => (playing ? stopFile() : startFile()));
+      musicApi = { startOnOpen: Boolean(music.startOnOpen), start: startFile, isPlaying: () => playing };
+      return;
+    }
+
+    // ---- Встроенная мелодия (Web Audio API) ----
+    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtor) {
+      btn.hidden = true;
+      return;
+    }
+
+    const EIGHTH = 0.27; // длительность восьмой доли, сек (~111 bpm)
+    let ctx = null;
+    let master = null;
+    let timer = 0;
+    let noteIndex = 0;
+    let nextNoteTime = 0;
+
+    const scheduleNote = (freq, time, duration) => {
+      // Основной тон «музыкальной шкатулки»
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, time);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, time);
+      gain.gain.exponentialRampToValueAtTime(0.16, time + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, time + Math.max(0.25, duration * 1.8));
+      osc.connect(gain);
+      gain.connect(master);
+      osc.start(time);
+      osc.stop(time + Math.max(0.3, duration * 1.9));
+
+      // Тихий обертон-«колокольчик»
+      const harm = ctx.createOscillator();
+      harm.type = "triangle";
+      harm.frequency.setValueAtTime(freq * 2, time);
+      const hg = ctx.createGain();
+      hg.gain.setValueAtTime(0.0001, time);
+      hg.gain.exponentialRampToValueAtTime(0.035, time + 0.01);
+      hg.gain.exponentialRampToValueAtTime(0.0001, time + Math.max(0.2, duration * 1.1));
+      harm.connect(hg);
+      hg.connect(master);
+      harm.start(time);
+      harm.stop(time + Math.max(0.25, duration * 1.2));
+    };
+
+    const pump = () => {
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      while (nextNoteTime < now + 0.35) {
+        const [note, eighths] = LET_IT_SNOW[noteIndex];
+        const duration = eighths * EIGHTH;
+        if (note) scheduleNote(noteToFreq(note), nextNoteTime, duration);
+        nextNoteTime += duration;
+        noteIndex = (noteIndex + 1) % LET_IT_SNOW.length;
       }
+    };
+
+    const startMelody = () => {
+      if (ctx) return;
+      try {
+        ctx = new AudioCtor();
+      } catch {
+        btn.hidden = true;
+        return;
+      }
+      master = ctx.createGain();
+      master.gain.value = 0.9;
+
+      // Мягкое эхо для «шкатулочного» звучания
+      const delay = ctx.createDelay(0.6);
+      delay.delayTime.value = 0.29;
+      const feedback = ctx.createGain();
+      feedback.gain.value = 0.22;
+      const wet = ctx.createGain();
+      wet.gain.value = 0.18;
+      master.connect(ctx.destination);
+      master.connect(delay);
+      delay.connect(feedback);
+      feedback.connect(delay);
+      delay.connect(wet);
+      wet.connect(ctx.destination);
+
+      noteIndex = 0;
+      nextNoteTime = ctx.currentTime + 0.08;
+      if (ctx.state === "suspended") {
+        try {
+          const resumed = ctx.resume();
+          if (resumed && resumed.catch) resumed.catch(() => {});
+        } catch {
+          /* ignore */
+        }
+      }
+      pump();
+      timer = window.setInterval(pump, 100);
+      setPlaying(true);
+    };
+
+    const stopMelody = () => {
+      if (timer) {
+        window.clearInterval(timer);
+        timer = 0;
+      }
+      const old = ctx;
+      ctx = null;
+      master = null;
+      if (old) {
+        try {
+          old.close();
+        } catch {
+          /* ignore */
+        }
+      }
+      setPlaying(false);
+    };
+
+    btn.addEventListener("click", () => {
+      if (playing) stopMelody();
+      else startMelody();
     });
+
+    // Если вкладку скрыли — ставим на паузу, чтобы не играло в фоне
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && playing) stopMelody();
+    });
+
+    musicApi = { startOnOpen: Boolean(music.startOnOpen), start: startMelody, isPlaying: () => playing };
   }
 
   // ---------- Инициализация ----------

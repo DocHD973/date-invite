@@ -3,9 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#fde3e6" />
+    <meta name="theme-color" content="#07162f" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Приглашение" />
     <meta name="format-detection" content="telephone=no" />
     <title>Приглашение на свидание ❤</title>
@@ -18,23 +18,71 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9D%A4%EF%B8%8F%3C/text%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9D%84%EF%B8%8F%3C/text%3E%3C/svg%3E"
     />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
     <div class="bg-decor" aria-hidden="true">
-      <span class="float-heart h1">❤</span>
-      <span class="float-heart h2">❤</span>
-      <span class="float-heart h3">❤</span>
-      <span class="float-heart h4">❤</span>
-      <span class="float-heart h5">❤</span>
-      <span class="float-heart h6">❤</span>
+      <!-- Новогодняя гирлянда -->
+      <div class="garland">
+        <span class="bulb" style="--bd: 0s"></span>
+        <span class="bulb" style="--bd: -0.4s"></span>
+        <span class="bulb" style="--bd: -0.8s"></span>
+        <span class="bulb" style="--bd: -1.2s"></span>
+        <span class="bulb" style="--bd: -1.6s"></span>
+        <span class="bulb" style="--bd: -2s"></span>
+        <span class="bulb" style="--bd: -0.6s"></span>
+        <span class="bulb" style="--bd: -1s"></span>
+        <span class="bulb" style="--bd: -1.4s"></span>
+        <span class="bulb" style="--bd: -1.8s"></span>
+        <span class="bulb" style="--bd: -0.2s"></span>
+      </div>
+
+      <!-- Звёзды -->
+      <div class="stars">
+        <span class="star" style="left: 6%; top: 12%; --td: -0.4s; --ts: 3.4s">✦</span>
+        <span class="star" style="left: 17%; top: 24%; --td: -1.8s; --ts: 4.1s">✧</span>
+        <span class="star" style="left: 28%; top: 9%; --td: -2.6s; --ts: 3.8s">✦</span>
+        <span class="star" style="left: 39%; top: 30%; --td: -0.9s; --ts: 4.6s">✧</span>
+        <span class="star" style="left: 52%; top: 16%; --td: -3.1s; --ts: 3.3s">✦</span>
+        <span class="star" style="left: 64%; top: 27%; --td: -1.3s; --ts: 4.3s">✧</span>
+        <span class="star" style="left: 73%; top: 11%; --td: -2.2s; --ts: 3.6s">✦</span>
+        <span class="star" style="left: 84%; top: 21%; --td: -0.6s; --ts: 4.8s">✧</span>
+        <span class="star" style="left: 93%; top: 33%; --td: -3.6s; --ts: 3.9s">✦</span>
+        <span class="star" style="left: 9%; top: 46%; --td: -1.5s; --ts: 4.5s">✧</span>
+        <span class="star" style="left: 88%; top: 54%; --td: -2.9s; --ts: 3.7s">✦</span>
+        <span class="star" style="left: 69%; top: 68%; --td: -0.3s; --ts: 4.2s">✧</span>
+        <span class="star" style="left: 14%; top: 72%; --td: -2s; --ts: 3.5s">✦</span>
+      </div>
+
+      <!-- Падающий снег -->
+      <div class="snow-layer">
+        <span class="snowflake" style="--x: 3%; --s: 14px; --d: 12s; --delay: -2s">❄</span>
+        <span class="snowflake" style="--x: 9%; --s: 20px; --d: 15s; --delay: -9s">❅</span>
+        <span class="snowflake" style="--x: 15%; --s: 11px; --d: 10s; --delay: -5s">❆</span>
+        <span class="snowflake" style="--x: 22%; --s: 17px; --d: 14s; --delay: -11s">❄</span>
+        <span class="snowflake" style="--x: 28%; --s: 12px; --d: 11s; --delay: -1s">•</span>
+        <span class="snowflake" style="--x: 34%; --s: 22px; --d: 16s; --delay: -7s">❅</span>
+        <span class="snowflake" style="--x: 41%; --s: 13px; --d: 12s; --delay: -4s">❄</span>
+        <span class="snowflake" style="--x: 47%; --s: 10px; --d: 9s; --delay: -6s">❆</span>
+        <span class="snowflake" style="--x: 53%; --s: 18px; --d: 15s; --delay: -12s">❄</span>
+        <span class="snowflake" style="--x: 59%; --s: 12px; --d: 11s; --delay: -3s">•</span>
+        <span class="snowflake" style="--x: 65%; --s: 21px; --d: 17s; --delay: -8s">❅</span>
+        <span class="snowflake" style="--x: 71%; --s: 14px; --d: 12s; --delay: -10s">❄</span>
+        <span class="snowflake" style="--x: 77%; --s: 16px; --d: 14s; --delay: -2.5s">❆</span>
+        <span class="snowflake" style="--x: 83%; --s: 11px; --d: 10s; --delay: -6.5s">❄</span>
+        <span class="snowflake" style="--x: 89%; --s: 19px; --d: 15s; --delay: -11.5s">❅</span>
+        <span class="snowflake" style="--x: 95%; --s: 13px; --d: 13s; --delay: -4.5s">❆</span>
+      </div>
+
+      <!-- Снежные сугробы внизу -->
+      <div class="snowdrift"></div>
     </div>
 
     <button id="music-btn" class="music-btn" type="button" aria-label="Включить музыку" hidden>
       <span class="music-icon" aria-hidden="true">♪</span>
-      <span class="music-label">Музыка</span>
+      <span class="music-label">Let It Snow</span>
     </button>
 
     <canvas id="confetti-canvas" aria-hidden="true"></canvas>
@@ -42,15 +90,16 @@
     <main id="app">
       <!-- ЭТАП 1: КОНВЕРТ -->
       <section id="envelope" class="screen envelope-screen" aria-label="Закрытый конверт с приглашением">
+        <p id="ny-label" class="ny-label">С Новым годом!</p>
         <button id="envelope-trigger" class="envelope-trigger" type="button" aria-label="Открыть приглашение">
           <span class="envelope" aria-hidden="true">
             <span class="envelope-letter">
-              <span class="envelope-letter-heart">❤</span>
+              <span class="envelope-letter-heart">✦</span>
             </span>
             <span class="envelope-back"></span>
             <span class="envelope-front"></span>
             <span class="envelope-flap"></span>
-            <span class="envelope-seal">❤</span>
+            <span class="envelope-seal">❄</span>
           </span>
         </button>
         <p id="envelope-hint" class="envelope-hint">Нажми, чтобы открыть</p>
@@ -73,7 +122,7 @@
             <p id="message" class="message"></p>
             <p id="sign" class="sign"></p>
 
-            <div class="divider" aria-hidden="true"><span>❤</span></div>
+            <div class="divider" aria-hidden="true"><span>❄</span></div>
 
             <div class="choices">
               <h2 id="date-title" class="choice-title">Когда тебе удобно?</h2>
@@ -103,7 +152,7 @@
       <!-- ЭТАП 3: ОТВЕТ -->
       <section id="response" class="screen response-screen" hidden>
         <article class="card response-card">
-          <div class="big-heart" aria-hidden="true">❤</div>
+          <div class="big-heart" aria-hidden="true">❄</div>
           <h1 id="response-title" class="title response-title"></h1>
           <p id="response-text" class="response-text"></p>
           <div class="summary">

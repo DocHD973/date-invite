@@ -58,16 +58,22 @@ window.INVITE_CONFIG = {
     summaryTitle: "Твой выбор:",
   },
 
-  // --- Музыка (необязательно) ---
-  // Положи mp3 в assets и укажи путь, например "./assets/music.mp3".
-  // Пустое значение — кнопка музыки не показывается.
+  // --- Музыка на фоне ---
+  // Встроенная мелодия «Let It Snow» (музыкальная шкатулка, без mp3-файла).
+  // melody: "let-it-snow" — включить встроенную композицию;
+  // startOnOpen: true — она заиграет при открытии конверта (это жест пользователя,
+  // поэтому браузер разрешает звук), кнопкой вверху справа можно поставить паузу.
+  // Можно вместо этого указать src: "./assets/music.mp3" — тогда заиграет файл.
   music: {
     src: "",
-    title: "Наша музыка",
+    melody: "let-it-snow",
+    title: "Let It Snow",
+    startOnOpen: true,
   },
 
   // --- Тексты интерфейса ---
   texts: {
+    newYearLabel: "С Новым годом!",
     envelopeHint: "Нажми, чтобы открыть",
     chooseDate: "Когда тебе удобно?",
     choosePlace: "Чем займёмся?",
@@ -85,14 +91,17 @@ window.INVITE_CONFIG = {
     swipeHint: "Листай фото",
   },
 
-  // --- Цвета ---
+  // --- Цвета (новогодняя ночная тема: синий + золото + красный) ---
   theme: {
-    accent: "#e0566f",
-    accentDark: "#b83c55",
-    accentSoft: "#f9d3da",
-    bgFrom: "#fff7f4",
-    bgTo: "#fde3e6",
-    ink: "#3d2b2f",
-    paper: "#fffdfb",
+    accent: "#cf4453",
+    accentDark: "#9e2c3a",
+    accentSoft: "#ffe7c2",
+    bgFrom: "#07162f",
+    bgTo: "#1b2f66",
+    ink: "#222a46",
+    paper: "#fffdf7",
+    gold: "#f6c75a",
+    goldSoft: "#ffe9b0",
+    snow: "#f3f8ff",
   },
 };
