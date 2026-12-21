@@ -107,6 +107,7 @@
       if (!img.naturalWidth || !img.naturalHeight) return;
       // Вертикальные фото показываем в более высокой рамке, чтобы не резать лица
       wrap.classList.toggle("is-portrait", img.naturalHeight > img.naturalWidth * 1.05);
+      scheduleFit();
     };
     const applySrc = () => {
       img.src = list[index];
@@ -439,6 +440,36 @@
     rafId = requestAnimationFrame(frame);
   }
 
+  // ---------- Автомасштабирование письма на ПК ----------
+  // На широком экране, если письмо не помещается по высоте,
+  // плавно уменьшаем его, чтобы всё приглашение было видно без прокрутки.
+  let fitRaf = 0;
+
+  function fitLetterScale() {
+    const letter = $("letter");
+    if (!letter || letter.hidden) return;
+    const card = letter.querySelector(".letter-card");
+    if (!card) return;
+
+    card.style.zoom = "";
+    if (window.innerWidth < 700 || window.innerHeight < 500) return;
+
+    const available = window.innerHeight - 96;
+    const natural = card.offsetHeight;
+    if (natural > available) {
+      const scale = Math.max(0.55, Math.min(1, available / natural));
+      card.style.zoom = scale.toFixed(4);
+    }
+  }
+
+  function scheduleFit() {
+    if (fitRaf) cancelAnimationFrame(fitRaf);
+    fitRaf = requestAnimationFrame(() => {
+      fitRaf = 0;
+      fitLetterScale();
+    });
+  }
+
   // ---------- Переходы между экранами ----------
   function showScreen(section) {
     section.hidden = false;
@@ -446,6 +477,11 @@
     // перезапуск анимации появления
     void section.offsetWidth;
     section.classList.add("is-entering");
+    if (section.id === "letter") {
+      scheduleFit();
+      window.setTimeout(scheduleFit, 120);
+      window.setTimeout(scheduleFit, 450);
+    }
   }
 
   function openEnvelope() {
@@ -580,6 +616,9 @@
     });
 
     $("accept-btn").addEventListener("click", acceptInvitation);
+
+    window.addEventListener("resize", scheduleFit);
+    window.addEventListener("orientationchange", () => window.setTimeout(scheduleFit, 150));
   }
 
   if (document.readyState === "loading") {

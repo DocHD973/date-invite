@@ -23,6 +23,8 @@ test("файлы проекта существуют", () => {
     "config.js",
     "app.js",
     "server.mjs",
+    "launch-pc.mjs",
+    "start-pc.cmd",
     "README.md",
   ]) {
     assert.ok(exists(file), `нет файла ${file}`);
@@ -117,6 +119,24 @@ test("style.css учитывает iPhone safe-area и отсутствие го
   assert.match(css, /safe-area-inset/);
   assert.match(css, /overflow-x\s*:\s*hidden/);
   assert.match(css, /@media/);
+});
+
+test("Telegram-ответ настроен на @qawkazec", () => {
+  const config = loadConfig();
+  assert.equal(config.response.telegramUsername.replace(/^@/, ""), "qawkazec");
+});
+
+test("автомасштабирование письма на ПК и запуск в окне", () => {
+  const js = read("app.js");
+  assert.match(js, /fitLetterScale|fitCard/i);
+  assert.match(js, /style\.zoom|scale\(/);
+  assert.ok(exists("launch-pc.mjs"), "нужен скрипт запуска окна на ПК");
+  assert.ok(exists("start-pc.cmd"), "нужен ярлык/команда запуска на ПК");
+  const launcher = read("launch-pc.mjs");
+  assert.match(launcher, /--app=/);
+  assert.match(launcher, /--window-size=/);
+  const pkg = JSON.parse(read("package.json"));
+  assert.ok(pkg.scripts && pkg.scripts.pc, "добавь npm run pc");
 });
 
 test("README описывает публикацию на бесплатном хостинге и Telegram-ответ", () => {

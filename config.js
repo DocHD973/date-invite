@@ -51,7 +51,7 @@ window.INVITE_CONFIG = {
     // Username в Telegram (без @) — на него получатель отправит ответ.
     // ВАЖНО: впиши сюда свой username, иначе кнопка Telegram не появится.
     // Пример: telegramUsername: "ivan_petrov",
-    telegramUsername: "",
+    telegramUsername: "qawkazec",
     acceptedTitle: "Ура! Я так рад ❤",
     acceptedText: "Я всё организую и напишу тебе. До встречи!",
     telegramButton: "Отправить ответ в Telegram",
