@@ -338,6 +338,16 @@ button {
   overflow: hidden;
   background: var(--accent-soft);
   touch-action: pan-y;
+  transition: aspect-ratio 0.3s ease;
+}
+
+.photo-wrap.is-portrait {
+  aspect-ratio: 4 / 5;
+  max-height: 62dvh;
+}
+
+.photo-wrap.is-portrait .photo {
+  object-position: center 28%;
 }
 
 .photo {
@@ -510,6 +520,61 @@ button {
   border-color: var(--accent);
   color: #fff;
   box-shadow: 0 6px 16px rgba(224, 86, 111, 0.32);
+}
+
+/* Выбор часа */
+
+.hour-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px 10px 16px;
+  margin: -8px 0 22px;
+  border-radius: 16px;
+  background: rgba(249, 211, 218, 0.3);
+  border: 1px solid rgba(224, 86, 111, 0.16);
+}
+
+.hour-title {
+  margin: 0;
+}
+
+.hour-picker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.hour-select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1.5px solid rgba(224, 86, 111, 0.3);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 9px 38px 9px 18px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  min-height: 44px;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+
+.hour-select:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.hour-arrow {
+  position: absolute;
+  right: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  font-size: 13px;
+  color: var(--accent-dark);
 }
 
 .places {

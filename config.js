@@ -18,17 +18,25 @@ window.INVITE_CONFIG = {
   // --- Фото (можно добавить сколько угодно) ---
   // Положи свои фото в папку assets и укажи пути здесь.
   photos: [
-    "./assets/photo-1.svg",
-    "./assets/photo-2.svg",
-    "./assets/photo-3.svg",
+    "./assets/photo_2026-12-21_16-48-51.jpg",
+    "./assets/photo_2026-12-21_16-49-27.jpg",
+    "./assets/photo_2026-12-21_16-49-38.jpg",
   ],
 
-  // --- Варианты даты и времени ---
+  // --- Варианты дня ---
   dates: [
-    { id: "fri", label: "Пятница, 19:00" },
-    { id: "sat", label: "Суббота, 17:00" },
-    { id: "sun", label: "Воскресенье, 15:00" },
+    { id: "fri", label: "Пятница" },
+    { id: "sat", label: "Суббота" },
+    { id: "sun", label: "Воскресенье" },
   ],
+
+  // --- Часы: любой час с 00:00 до 23:00 ---
+  hours: {
+    label: "Во сколько?",
+    from: 0, // первый час (0 = 00:00)
+    to: 23, // последний час (23 = 23:00)
+    default: "19:00",
+  },
 
   // --- Варианты места / занятия ---
   places: [
@@ -40,8 +48,9 @@ window.INVITE_CONFIG = {
 
   // --- Ответ ---
   response: {
-    // Username в Telegram (без @) — сюда придёт ответ.
-    // Если оставить пустым, кнопка отправки в Telegram не показывается.
+    // Username в Telegram (без @) — на него получатель отправит ответ.
+    // ВАЖНО: впиши сюда свой username, иначе кнопка Telegram не появится.
+    // Пример: telegramUsername: "ivan_petrov",
     telegramUsername: "",
     acceptedTitle: "Ура! Я так рад ❤",
     acceptedText: "Я всё организую и напишу тебе. До встречи!",

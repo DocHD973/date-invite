@@ -67,6 +67,7 @@
     $("sign").textContent = cfg.sign || "";
     $("envelope-hint").textContent = t.envelopeHint || "Нажми, чтобы открыть";
     $("date-title").textContent = t.chooseDate || "Когда тебе удобно?";
+    $("hour-title").textContent = (cfg.hours && cfg.hours.label) || "Во сколько?";
     $("place-title").textContent = t.choosePlace || "Чем займёмся?";
     $("accept-btn").textContent = t.accept || "Да, с радостью ❤";
     $("decline-btn").textContent = t.no || "Нет";
@@ -100,12 +101,20 @@
     photoState.index = index;
 
     const img = $("photo");
+    const wrap = $("photo-wrap");
     const alt = (cfg.texts && cfg.texts.photoAlt) || "Наше фото";
+    const updateOrientation = () => {
+      if (!img.naturalWidth || !img.naturalHeight) return;
+      // Вертикальные фото показываем в более высокой рамке, чтобы не резать лица
+      wrap.classList.toggle("is-portrait", img.naturalHeight > img.naturalWidth * 1.05);
+    };
     const applySrc = () => {
       img.src = list[index];
       img.alt = total > 1 ? `${alt} ${index + 1}` : alt;
       img.classList.remove("is-switching");
+      if (img.complete) updateOrientation();
     };
+    img.onload = updateOrientation;
 
     if (animate && !reducedMotion) {
       img.classList.add("is-switching");
@@ -179,18 +188,56 @@
   // ---------- Выбор даты и места ----------
   const selection = {
     dateId: null,
+    hour: null,
     placeId: null,
   };
+
+  // Список часов: 00:00 … 23:00 (диапазон задаётся в config.hours.from / to)
+  function getHourList() {
+    const cfgHours = cfg.hours || {};
+    if (Array.isArray(cfgHours.options) && cfgHours.options.length) {
+      return cfgHours.options.slice();
+    }
+    const from = Number.isFinite(Number(cfgHours.from)) ? Number(cfgHours.from) : 0;
+    const to = Number.isFinite(Number(cfgHours.to)) ? Number(cfgHours.to) : 23;
+    const list = [];
+    for (let h = Math.min(from, to); h <= Math.max(from, to); h++) {
+      list.push(String(h).padStart(2, "0") + ":00");
+    }
+    return list;
+  }
 
   function renderOptions() {
     const dates = Array.isArray(cfg.dates) ? cfg.dates : [];
     const places = Array.isArray(cfg.places) ? cfg.places : [];
+    const hours = getHourList();
 
     const savedDate = store.get("date", null);
+    const savedHour = store.get("hour", null);
     const savedPlace = store.get("place", null);
 
     selection.dateId = dates.some((d) => d.id === savedDate) ? savedDate : dates[0] ? dates[0].id : null;
+    const cfgDefaultHour = (cfg.hours && cfg.hours.default) || "19:00";
+    selection.hour = hours.includes(savedHour)
+      ? savedHour
+      : hours.includes(cfgDefaultHour)
+        ? cfgDefaultHour
+        : hours[0] || null;
     selection.placeId = places.some((p) => p.id === savedPlace) ? savedPlace : places[0] ? places[0].id : null;
+
+    const hourSelect = $("hour-select");
+    hourSelect.innerHTML = "";
+    hours.forEach((hour) => {
+      const option = document.createElement("option");
+      option.value = hour;
+      option.textContent = hour;
+      hourSelect.appendChild(option);
+    });
+    if (selection.hour) hourSelect.value = selection.hour;
+    hourSelect.addEventListener("change", () => {
+      selection.hour = hourSelect.value;
+      store.set("hour", selection.hour);
+    });
 
     const dateBox = $("date-options");
     dateBox.innerHTML = "";
@@ -250,6 +297,7 @@
     const places = Array.isArray(cfg.places) ? cfg.places : [];
     return {
       date: dates.find((d) => d.id === selection.dateId) || null,
+      hour: selection.hour || null,
       place: places.find((p) => p.id === selection.placeId) || null,
     };
   }
@@ -424,9 +472,10 @@
 
   // ---------- Ответ «Да» ----------
   function acceptInvitation() {
-    const { date, place } = getSelected();
+    const { date, hour, place } = getSelected();
     const letter = $("letter");
     const response = $("response");
+    const dateTimeLabel = date ? (hour ? `${date.label}, ${hour}` : date.label) : "";
 
     const chips = $("summary-chips");
     chips.innerHTML = "";
@@ -434,7 +483,7 @@
     if (date) {
       const chip = document.createElement("span");
       chip.className = "summary-chip";
-      chip.textContent = "📅 " + date.label;
+      chip.textContent = "📅 " + dateTimeLabel;
       chips.appendChild(chip);
     }
     if (place) {
@@ -450,7 +499,7 @@
     const username = (responseCfg.telegramUsername || "").replace(/^@/, "").trim();
     if (username) {
       const parts = ["Я согласна! ❤"];
-      if (date) parts.push(date.label);
+      if (dateTimeLabel) parts.push(dateTimeLabel);
       if (place) parts.push(`${place.emoji || "❤"} ${place.label}`);
       const text = parts.join(" · ");
 

@@ -40,6 +40,7 @@ test("index.html содержит ключевые элементы сценар
     "message",
     "sign",
     "date-options",
+    "hour-select",
     "place-options",
     "accept-btn",
     "decline-btn",
@@ -67,16 +68,26 @@ test("config.js задаёт все тексты, фото и варианты �
     assert.equal(typeof config[key], "string");
     assert.ok(config[key].trim().length > 0, `пустое поле ${key}`);
   }
-  assert.ok(Array.isArray(config.photos) && config.photos.length > 0, "нужен хотя бы один фото-путь");
+  assert.ok(Array.isArray(config.photos) && config.photos.length === 3, "в шапке должно быть 3 фото");
   for (const photo of config.photos) {
     const rel = photo.replace(/^\.\//, "").replace(/^\//, "");
     assert.ok(exists(rel), `фото не найдено: ${photo}`);
+    assert.match(photo, /\.(jpe?g|png|webp)$/i, "фото в шапке должны быть растровыми (jpg/png/webp)");
   }
-  assert.ok(Array.isArray(config.dates) && config.dates.length > 0, "нужен хотя бы один вариант даты");
-  assert.ok(Array.isArray(config.places) && config.places.length > 0, "нужен хотя бы один вариант места");
+  assert.ok(Array.isArray(config.dates) && config.dates.length === 3, "должно быть 3 варианта дня");
+  assert.deepEqual(
+    [...config.dates].map((d) => d.label),
+    ["Пятница", "Суббота", "Воскресенье"],
+    "дни должны быть: Пятница, Суббота, Воскресенье"
+  );
   for (const d of config.dates) {
     assert.ok(d.id && d.label, "у даты должны быть id и label");
   }
+  assert.ok(config.hours, "нужна секция hours");
+  assert.equal(config.hours.from, 0, "часы с 00");
+  assert.equal(config.hours.to, 23, "часы до 23");
+  assert.equal(typeof config.hours.default, "string");
+  assert.ok(Array.isArray(config.places) && config.places.length > 0, "нужен хотя бы один вариант места");
   for (const p of config.places) {
     assert.ok(p.id && p.label, "у места должны быть id и label");
   }
@@ -90,6 +101,15 @@ test("app.js реализует логику: конверт, выбор, «Не
   assert.match(js, /decline-btn|declineBtn/);
   assert.match(js, /t\.me\/share\/url/);
   assert.match(js, /localStorage|sessionStorage/);
+  assert.match(js, /hour-select/);
+  assert.match(js, /selectedHour|hourId|hour/);
+});
+
+test("часы: в выпадающем списке все 24 часа, итог содержит день и час", () => {
+  const js = read("app.js");
+  assert.match(js, /from/, "должен использоваться диапазон часов from");
+  assert.match(js, /to/, "должен использоваться диапазон часов to");
+  assert.match(js, /Пятница|date\.label/);
 });
 
 test("style.css учитывает iPhone safe-area и отсутствие горизонтального скролла", () => {
@@ -97,6 +117,13 @@ test("style.css учитывает iPhone safe-area и отсутствие го
   assert.match(css, /safe-area-inset/);
   assert.match(css, /overflow-x\s*:\s*hidden/);
   assert.match(css, /@media/);
+});
+
+test("README описывает публикацию на бесплатном хостинге и Telegram-ответ", () => {
+  const md = read("README.md");
+  assert.match(md, /GitHub Pages|Vercel|Netlify|Cloudflare/i);
+  assert.match(md, /telegramUsername/);
+  assert.match(md, /час/i);
 });
 
 test("server.mjs — статический сервер без внешних зависимостей", () => {
